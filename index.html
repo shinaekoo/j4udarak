@@ -158,6 +158,8 @@
    ========================================================= */
 const CONFIG = {
   GROUP_NAME: "J4U 순모임",
+  // 카톡용 복사 첫 줄에 들어갈 순장 이름. 비워 두면 처음 복사할 때 한 번 물어보고 이 기기에 기억해요.
+  LEADER_NAME: "김진경",
   // 이 페이지를 여는 비밀번호 (순장만 알면 됨). 빈칸("")이면 잠금 없이 열려요.
   PASSCODE: "1010",
   FIREBASE: {
@@ -557,10 +559,16 @@ document.addEventListener("click", async ev=>{
         render(); return toast(`${rest.length}명을 결석으로 체크했어요`);
       }
       case "copy": {
+        // 양식: "순장명 순(출석인원/전체인원)" 다음 줄에 출석자 이름을 한 칸씩 띄워서
         const e = store.events[openEvent], marks = e.marks || {}, list = members();
-        const rs = e.reasons || {};
-        const yes = list.filter(m=>marks[m.id]==="o").map(m=>m.name), no = list.filter(m=>marks[m.id]==="x").map(m=> rs[m.id] ? `${m.name}(${rs[m.id]})` : m.name);
-        const text = `[${CONFIG.GROUP_NAME}] ${dLabel(e.date)} ${e.title}\n출석 ${yes.length}명: ${yes.join(", ")||"-"}\n결석 ${no.length}명: ${no.join(", ")||"-"}`;
+        let leader = CONFIG.LEADER_NAME || localStorage.getItem("simple_leader_name") || "";
+        if (!leader){
+          leader = clean(prompt("카톡 복사에 쓸 순장 이름을 적어 주세요 (예: 김순장)") || "");
+          if (!leader) return;
+          localStorage.setItem("simple_leader_name", leader);
+        }
+        const yes = list.filter(m=>marks[m.id]==="o").map(m=>m.name);
+        const text = `${leader} 순(${yes.length}/${list.length})\n${yes.join(" ")}`;
         if (navigator.share){ try{ await navigator.share({ text }); return; }catch(_){ } }
         await navigator.clipboard.writeText(text); return toast("복사했어요. 단톡방에 붙여넣으세요");
       }
