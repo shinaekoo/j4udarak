@@ -824,9 +824,12 @@ document.addEventListener("click", async ev=>{
         render(); return toast(n ? `예고한 ${n}명을 체크했어요` : "옮길 예고가 없어요");
       }
       case "copy": {
-        const e = events().find(x=>x.id===openEvent), list = members();
-        const yes = list.filter(m=>e.marks[m.id]==="o").map(m=>m.name), no = list.filter(m=>e.marks[m.id]==="x").map(m=> e.reasons[m.id] ? `${m.name}(${e.reasons[m.id]})` : m.name);
-        const text = `[${CONFIG.GROUP_NAME}] ${dLabel(e.date)} ${e.title}\n출석 ${yes.length}명: ${yes.join(", ")||"-"}\n결석 ${no.length}명: ${no.join(", ")||"-"}`;
+        // 양식: "순장명 순(출석인원/전체인원)" 다음 줄에 출석자 이름을 한 칸씩 띄워서
+        const e = events().find(x=>x.id===openEvent), list = evMembers(e);
+        const yes = list.filter(m=>e.marks[m.id]==="o").map(m=>m.name);
+        const sid = e.soonId || (store.leaders[user.id] && !isPastor() ? user.id : "");
+        const leader = (store.leaders[sid] && store.leaders[sid].name) || (store.leaders[user.id] && store.leaders[user.id].name) || "";
+        const text = `${leader} 순(${yes.length}/${list.length})\n${yes.join(" ")}`;
         if (navigator.share){ try{ await navigator.share({ text }); return; }catch(_){ } }
         await navigator.clipboard.writeText(text); return toast("복사했어요. 단톡방에 붙여넣으세요");
       }
